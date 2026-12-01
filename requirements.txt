@@ -1,0 +1,13 @@
+numpy
+pandas
+scipy
+scikit-learn
+lightgbm
+xgboost
+optuna
+torch
+torch_geometric
+geopandas
+matplotlib
+seaborn
+pyarrow
