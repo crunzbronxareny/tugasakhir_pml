@@ -288,3 +288,33 @@ Bagian ini merangkum transformasi data dari **Dataset Awal (Mentah)** $\rightarr
    - **NB 1:** `hasil_klasifikasi_revisi03.zip`
    - **NB 2:** `hasil_regresi_revisi03.zip`
    - **NB 3:** `hasil_tpt_revisi03.zip`
+
+
+---
+
+## 8. Glosarium & Penjelasan Notasi Variabel (`B`, `N`, `p`, `d`, `Z`, `Wy`, dll.)
+
+Tabel berikut menjelaskan arti serta konsep setiap simbol/variabel yang digunakan pada tabel dimensi, arsitektur *layer*, dan rumusan matematis di atas:
+
+| Notasi / Variabel | Nama / Konsep | Arti & Fungsi dalam Pemodelan |
+| :--- | :--- | :--- |
+| **`N`** | Jumlah Sampel Total (*Number of Nodes / Rows*) | Total seluruh baris data atau wilayah dalam satu dataset (misal $N = 514$ Kab/Kota Indonesia, $N = 20,640$ titik California, atau $N = 1,000,000$ titik kecelakaan). |
+| **`B`** | Ukuran *Mini-Batch* (*Batch Size*) | Jumlah titik/sampel yang diproses sekaligus dalam satu langkah pelatihan GPU (misal $B = 512$ atau `1024`), digunakan oleh `ScalableNAGAEGATv2` agar hemat memori GPU. |
+| **`p`** | Jumlah Fitur Tabular (*Number of Features*) | Banyaknya kolom variabel prediktor asli sebelum digabung dengan embedding graf (misal $p = 6$ untuk California, $p = 15$ untuk TPT Indonesia). |
+| **`d` / `z_dim`** | Dimensi Ruang Laten Spasial (*Latent Dimension*) | Ukuran vektor embedding spasial hasil kompresi Stage 1 Encoder. Pada seluruh arsitektur NAGAE di `revisi 03`, nilainya **`d = 16`**. |
+| **`dim`** | Dimensi Gabungan Input Stage 2 | Total dimensi setelah fitur asli dan vektor laten digabung: `dim = p + d` (misal pada California: `6 + 16 = 22`; pada TPT Indonesia: `15 + 16 = 31`). |
+| **`k`** | Jumlah Tetangga Terdekat (*k-Nearest Neighbors*) | Banyaknya wilayah/titik terdekat yang dihubungkan ke tiap node pada graf $k$-NN. Di `revisi 03`, dipakai **`k = 8`** tetangga terdekat (`k=9` pada `KDTree` lalu diri sendiri dipisahkan). |
+| **`H`** | Dimensi *Hidden Layer* (*Hidden Dimension*) | Jumlah neuron pada lapisan tersembunyi (*hidden layer*) di dalam blok *Residual MLP* Stage 2 (`H = 64` di NB2, `H = 128` di NB3 TPT dan NB1 klasifikasi sebelum ekspansi `256`). |
+| **`E`** | Jumlah Sisi Graf (*Number of Edges*) | Total koneksi berarah/tak-berarah antar node pada graf (misal graf hibrida Indonesia memiliki `1,080` sisi tak-berarah atau `2,160` sisi dua arah pada `edge_index`). |
+| **`X` / `X_sc`** | Matriks Fitur Tabular | Matriks data prediktor berukuran `(N, p)`. Akhiran `_sc` menandakan data sudah distandardisasi (`StandardScaler`, rata-rata `0`, simpangan baku `1`) hanya dari data latih. |
+| **`X_hat`** ($\hat{X}$) | Rekonstruksi Fitur Tabular | Hasil keluaran *decoder* rekonstruksi Stage 1 (`rec_mlp` / `rec`) berukuran `(N, p)` untuk melatih autoencoder dan mengukur perubahan variabel tetangga saat simulasi. |
+| **`Z` / `Z_aug`** | *Spatial Latent Embedding* | Representasi numerik struktur tetangga spasial berukuran `(N, 16)`. Pada `Z_aug` (NB1 & NB2), `12` dimensi berasal dari GATv2 dan `4` dimensi dari *spatial lag* ternormalisasi. |
+| **`y` / `y_hat`** ($\hat{y}$) | Target Aktual & Nilai Prediksi | `y` adalah nilai target sebenarnya (misal harga rumah atau `%` TPT), sedangkan $\hat{y}$ adalah hasil prediksi model. |
+| **`P`** ($\hat{p}$) | Peluang Kelas (*Predicted Probability*) | Nilai probabilitas kelas positif (`1`) pada tugas klasifikasi hasil fungsi aktivasi Sigmoid $\sigma(\text{logits}) \in [0, 1]$. |
+| **`w_ij`** ($\tilde{w}_{ij}$) | Bobot Kedekatan Spasial (*Normalized Spatial Weight*) | Bobot antar node $i$ dan tetangga $j$ berdasarkan kebalikan jarak ($1 / d_{ij}$) yang sudah dinormalisasi agar jumlah bobot seluruh tetangga node $i$ sama dengan `1.0`. |
+| **`Wy`** | *Spatial Lag Target* | Rata-rata tertimbang nilai target $y$ dari 8 tetangga latih terdekat di sekitar node $i$. Dihitung **khusus dari `tr_mask`** agar tidak ada kebocoran data uji. |
+| **`alpha`** ($\alpha_{ij}$) | Bobot Atensi Graf (*GATv2 Attention Weight*) | Skor perhatian dinamis hasil `Softmax` di Stage 1 yang menentukan seberapa besar node $i$ menyerap informasi dari tetangga $j$ dibanding dirinya sendiri ($\alpha_{\text{self}}$ vs $\alpha_{\text{neigh}}$). |
+| **`g_X`, `g_Z`** | Gerbang Penjelasan (*Gating Weights*) | Vektor bobot bernilai `(0..1)` dari lapisan `Sigmoid` Stage 2 untuk mengukur kontribusi relatif fitur tabular internal (`g_X`) vs efek spasial (`g_Z`). |
+| **`mu_y`, `sig_y`** ($\mu_y, \sigma_y$) | Rata-Rata & Simpangan Baku Target Latih | Statistik target pada data latih untuk menormalisasi target saat pelatihan *neural network* lalu mengembalikannya ke skala asli ($\hat{y} \cdot \sigma_y + \mu_y$). |
+| **`phi`** ($\phi_j$) | Nilai Kontribusi SHAP (*Shapley Value*) | Besar dan arah (`+` menaikkan, `-` menurunkan) kontribusi fitur ke-$j$ terhadap pergeseran prediksi suatu titik dari baseline rata-rata. |
+| **`Delta`** ($\Delta P, \Delta \hat{y}, \Delta \hat{X}$) | Selisih Akibat Hentakan (*Shock Impact*) | Perubahan nilai peluang ($\Delta P$), nilai prediksi ($\Delta \hat{y}$), atau rekonstruksi variabel lain ($\Delta \hat{X}$) setelah titik episentrum diberi hentakan `-2.0` std. |
