@@ -194,3 +194,97 @@ Karena NAGAE adalah **Autoencoder** dengan decoder rekonstruksi Stage 1 (`rec_ml
 $$\Delta \hat{X}_{j, f} = \hat{X}_{j, f}(Z'_j) - \hat{X}_{j, f}(Z_j)$$
 
 Rata-rata perubahan tiap variabel di 8 tetangga ($\overline{\Delta \hat{X}_f}$) dirangkum dalam tabel `*_Simulasi_Perubahan_Variabel.csv` dan divisualisasikan pada **Panel 3** grafik simulasi untuk menunjukkan variabel mana yang ikut **meningkat ($\uparrow$)** atau **menurun ($\downarrow$)** akibat perubahan episentrum.
+
+
+---
+
+## 7. Preview Dataset Awal, Dataset Input Model, dan Dataset Output (Semua Dataset & Semua Model)
+
+Bagian ini merangkum transformasi data dari **Dataset Awal (Mentah)** $\rightarrow$ **Dataset Input per Model** $\rightarrow$ **Dataset Output (Prediksi, Evaluasi, XAI, & Simulasi)** untuk seluruh dataset pada Notebook 1, 2, dan 3.
+
+### 7.1. Preview Dataset Awal (*Raw Dataset*) — Semua Dataset (NB1, NB2, & NB3)
+
+| Notebook | Dataset | Jumlah Baris ($N$) | Fitur Utama ($p$) | Kolom Koordinat / Graf | Target Awal |
+| :--- | :--- | :---: | :---: | :--- | :--- |
+| **NB 1 (Klasifikasi)** | `California Spatial Clf` | `20,634` | `6` (`MedInc`, `HouseAge`, `AveRooms`, `AveBedrms`, `Population`, `AveOccup`) | `Latitude`, `Longitude` | Biner (`price_above_median`: `0/1`) |
+| **NB 1 (Klasifikasi)** | `USGS Global Earthquakes` | `~9,600` | `5` (`depth`, `nst`, `gap`, `dmin`, `rms`) | `latitude`, `longitude` | Biner (`mag >= 2.5`: `0/1`) |
+| **NB 1 (Klasifikasi)** | `Miami Housing 2016 Clf` | `13,932` | `11` (`LND_SQFOOT`, `TOT_LVG_AREA`, `SPEC_FEAT_VAL`, `RAIL_DIST`, `OCEAN_DIST`, `WATER_DIST`, `CNTR_DIST`, `SUBCNTR_DI`, `HWY_DIST`, `age`, `month_sold`) | `LATITUDE`, `LONGITUDE` | Biner (`SALEPRC > median`: `0/1`) |
+| **NB 1 (Klasifikasi)** | `US Accidents Spatial Clf` | `1,000,000` | `9` (`Distance(mi)`, `Temperature(F)`, `Humidity(%)`, `Pressure(in)`, `Visibility(mi)`, `Wind_Speed(mph)`, `Junction`, `Traffic_Signal`, `Crossing`) | `Start_Lat`, `Start_Lng` | Biner (`Severity >= 3`: `0/1`) |
+| **NB 1 (Klasifikasi)** | `King County Seattle Clf` | `21,613` | `10` (`bedrooms`, `bathrooms`, `sqft_living`, `sqft_lot`, `floors`, `waterfront`, `view`, `condition`, `grade`, `yr_built`) | `lat`, `long` | Biner (`price > median`: `0/1`) |
+| **NB 1 (Klasifikasi)** | `US Counties Unemployment Clf` | `3,085` | `8` (`RD90`, `PS90`, `DV90`, `HR90`, `UE80`, `RD80`, `PO90`, `SOUTH`) | Centroid Poligon (`lat, lon`) | Biner (`UE90 > median`: `0/1`) |
+| **NB 1 (Klasifikasi)** | `TPT Indonesia 514 Clf (Wilayah)` | `514` | `12` (APBD, PDRB ADHK, LPE, TPAK, manufaktur, konektivitas `2024`) | Centroid Poligon 514 Kab/Kota | Biner (`tpt_2024 > median`: `0/1`) |
+| **NB 2 (Regresi)** | `NYC Yellow Taxi 1M` | `1,000,000` | `9` (`passenger_count`, `trip_distance`, `trip_duration_min`, `pickup_hour`, `pickup_dayofweek`, `extra`, `mta_tax`, `tolls_amount`, `DOLocationID`) | Zona `PULocationID` $\rightarrow$ Borough `(lat, lon)` | Kontinu (`log_fare`) |
+| **NB 2 (Regresi)** | `OpenML NYC Green 581K` | `581,835` | `11` (`VendorID`, `RatecodeID`, `passenger_count`, `extra`, `mta_tax`, `tolls_amount`, `total_amount`, `trip_type`, `pickup_hour`, `dropoff_hour`, `DOLocationID`) | Zona `PULocationID` $\rightarrow$ Borough `(lat, lon)` | Kontinu (`tip_amount`) |
+| **NB 2 (Regresi)** | `US Accidents 1M` | `1,000,000` | `9` (cuaca & infrastruktur jalan) | `Start_Lat`, `Start_Lng` | Kontinu (`Severity`) |
+| **NB 2 (Regresi)** | `HF Daniela-C/nyc_taxi 1.45M` | `1,458,644` | `5` (`vendor_id`, `passenger_count`, `hour`, `dayofweek`, `est_dist_km`) | `pickup_latitude`, `pickup_longitude` | Kontinu (`log_trip_duration`) |
+| **NB 2 (Regresi)** | `California Housing` | `20,640` | `6` (`MedInc`, `HouseAge`, `AveRooms`, `AveBedrms`, `Population`, `AveOccup`) | `Latitude`, `Longitude` | Kontinu (`MedHouseVal`) |
+| **NB 2 (Regresi)** | `Miami Housing 2016` | `13,932` | `11` (luas tanah/bangunan, jarak laut/rel/pusat, umur) | `LATITUDE`, `LONGITUDE` | Kontinu (`log_SALEPRC`) |
+| **NB 2 (Regresi)** | `King County Seattle` | `21,613` | `10` (kamar, luas bangunan/tanah, grade, tahun bangun) | `lat`, `long` | Kontinu (`log_price`) |
+| **NB 2 (Regresi)** | `French DVF 1M` | `1,000,000` | `7` (`surface_reelle_bati`, `nombre_pieces_principales`, `surface_terrain`, `ratio_bati_terrain`, `nombre_lots`, `month_mutation`, `day_of_week`) | `latitude`, `longitude` | Kontinu (`log_valeur_fonciere`) |
+| **NB 2 (Regresi)** | `US Counties Unemployment Reg` | `3,085` | `8` (`RD90`, `PS90`, `DV90`, `HR90`, `UE80`, `RD80`, `PO90`, `SOUTH`) | Centroid Poligon (`lat, lon`) | Kontinu (`UE90`) |
+| **NB 3 (TPT Indonesia)** | `TPT Indonesia 2024 & 2025` | `514` | `15` (APBD `2024`, PDRB ADHK/LPE/Sektor `2024/2025`, TPAK `2024/2025`, luas, jalan, manufaktur, konektivitas) | Graf Hibrida `1,080` sisi + GeoJSON `514` poligon | Kontinu (`tpt_2024`, `tpt_2025`) & Biner Zona Rawan |
+
+#### Contoh Cuplikan Baris Dataset Awal Nasional (`revisi 03/data_tpt/tabular.csv` & `08_matriks_relasi_ketetanggaan_hibrida.csv`)
+
+**Cuplikan `tabular.csv` (3 baris pertama):**
+
+| idkab | nmkab | nmprov | pdrb_adhk_2024 | lpe_adhk_2024 | tpt_laki_2024 | tpt_perempuan_2024 | tpt_laki_2025 | tpt_perempuan_2025 |
+| :---: | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `1101` | `SIMEULUE` | `ACEH` | `1886.61` | `4.43` | `5.70` | `5.20` | `6.48` | `3.58` |
+| `1102` | `ACEH SINGKIL` | `ACEH` | `1975.75` | `3.46` | `5.76` | `7.80` | `4.25` | `10.24` |
+| `1103` | `ACEH SELATAN` | `ACEH` | `4788.29` | `3.21` | `3.88` | `5.75` | `4.85` | `3.33` |
+
+**Cuplikan `08_matriks_relasi_ketetanggaan_hibrida.csv` (3 sisi pertama):**
+
+| idkab_asal | nama_asal | idkab_tujuan | nama_tujuan | jenis_hubungan | moda_koneksi | jarak_estimasi_km | bobot_interaksi_spasial |
+| :---: | :--- | :---: | :--- | :--- | :--- | :---: | :---: |
+| `1102` | `ACEH SINGKIL` | `1216` | `PAKPAK BHARAT` | `BATAS_DARAT_KONTIGUITAS` | `Jalan Darat Arteri / Kolektor` | `36.4` | `0.6390` |
+| `1102` | `ACEH SINGKIL` | `1103` | `ACEH SELATAN` | `BATAS_DARAT_KONTIGUITAS` | `Jalan Darat Arteri / Kolektor` | `36.4` | `0.6494` |
+| `1102` | `ACEH SINGKIL` | `1175` | `SUBULUSSALAM` | `BATAS_DARAT_KONTIGUITAS` | `Jalan Darat Arteri / Kolektor` | `43.0` | `0.7463` |
+
+---
+
+### 7.2. Preview Dataset Input per Model (*Input Tensor / Matrix Schema*)
+
+| Kelompok Model | Nama Model | Bentuk Input (*Shape*) | Isi & Transformasi Input |
+| :--- | :--- | :--- | :--- |
+| **A-Spasial Klasik & Tree** | `OLS`, `Ridge`, `LogisticRegression`, `Random Forest`, `XGBoost`, `LightGBM` | `X_sc`: `(N, p)` | Fitur tabular terstandarisasi (`StandardScaler` di-*fit* hanya pada train); **tidak menerima** koordinat maupun tetangga. |
+| **Deep Tabular A-Spasial** | `PyTorchMLPBinaryClassifier`, `TabularDeepMLP`, `FT-Transformer`, `NODE`, `RealMLP`, `TabPFN` | `X_sc`: `(B, p)` | Mini-batch tensor fitur tabular ternormalisasi (tanpa graf). |
+| **Ekonometrika Spasial** | `SAR (Spatial Lag)` | `[X_sc, Wy_imp]`: `(N, p + 1)` | Fitur tabular digabung dengan 1 kolom *spatial lag* target 2-tahap ($W y_{\text{imp}}$) tanpa kebocoran label uji. |
+| **GNN Baselines (NB2)** | `H2GCN`, `GPR-GNN`, `APPNP`, `IDGL`, `GraphMAE` | `X_sc`: `(N, p)` + Subgraf `k-NN` `(B, 8)` | Fitur node + indeks/bobot ketetanggaan 8 tetangga terdekat. |
+| **NAGAE Stage 1 (Titik)** | `ScalableNAGAEGATv2` | `x_center`: `(B, p)`<br>`x_neigh`: `(B, 8, p)`<br>`w_neigh`: `(B, 8)` | Fitur node pusat, fitur 8 tetangga $k$-NN, dan bobot jarak invers ternormalisasi $\tilde{w}_{ij}$. |
+| **NAGAE Stage 1 (Graf Nasional)** | `PyGNAGAEGATv2` | `X_id_sc`: `(514, 15)`<br>`edge_index_id`: `(2, 2160)` | Seluruh 15 indikator kab/kota + graf hibrida 1.080 sisi dua arah. |
+| **NAGAE Stage 2 (Tree / Ridge)** | `NAGAE + LightGBM`, `NAGAE + Ridge` | `[X_sc, Z_aug]`: `(N, p + 16)` | Gabungan fitur asli (`p`) + 16 dimensi laten spasial (di NB1/NB2: 12 dimensi GATv2 + 4 salinan $Wy/\sigma_y$). |
+| **NAGAE Stage 2 (Deep Learning)** | `ExplainableNAGAEDecoder`, `ExplainableNAGAEDecoderClf`, `CrossAttention`, `Bilinear`, `FiLM` | `X_sc`: `(B, p)` & `Z`: `(B, 16)` (atau concat `(B, p + 16)`) | Diproses oleh gerbang *Sigmoid* ($g_X, g_Z$), *Periodic Embeddings* (klasifikasi), dan blok residual. |
+
+---
+
+### 7.3. Preview Dataset Output (*Predictions, Metrics, XAI, & Simulation Tables*)
+
+#### A. Output Stage 1 (`ScalableNAGAEGATv2` / `PyGNAGAEGATv2`)
+* **`X_hat` `(N, p)`:** Rekonstruksi fitur tabular dari ruang laten (dipakai menghitung *loss* `MSE` dan **Autograd Jacobian XAI** serta **perubahan variabel tetangga $\Delta \hat{X}$**).
+* **`Z` `(N, 16)`:** Vektor *spatial latent embedding* untuk setiap titik/wilayah.
+* **`alpha_mean` `(N, 9)`:** Bobot atensi rata-rata antara node sendiri ($\alpha_{\text{self}}$) dan 8 tetangga ($\alpha_{\text{neigh}}$).
+
+#### B. Output Evaluasi & Prediksi per Task
+* **Klasifikasi (NB1 & NB3 8B):**
+  - Prediksi per baris: `y_prob` $\in [0, 1]$ (peluang kelas 1) dan `y_pred` $\in \{0, 1\}$.
+  - Tabel Evaluasi (`Clf_Rerata_Global.csv`, `TPT_Klasifikasi_Wilayah_2024_2025.csv`): kolom `Dataset | Model | Accuracy | ROC-AUC | Macro F1 | Weighted F1 | Precision | Recall | Log-Loss | Waktu (s) | AUC_Std`.
+* **Regresi & TPT (NB2 & NB3):**
+  - Prediksi per baris: `y_pred` $\in \mathbb{R}$ (skala target asli).
+  - Tabel Evaluasi (`TPT_Benchmark_2024_2025.csv`, `TPT_5Fold_CV_2024_2025.csv`): kolom `Tahun | Model | R2 | RMSE | MAE | Moran_I_Res`.
+
+#### C. Output XAI Intrinsik & Ekstrinsik (`{tag}_XAI_Summary.csv`)
+| Dataset | Top_Jacobian_Feat | Gating_X_% | Gating_Z_% | GATv2_Self_Attn_% | GATv2_Neighbor_Attn_% | SHAP_X_% | SHAP_Z_% | Top_SHAP_Feat | Perm_Top_Feat | Perm_Spatial_Z_Impact |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- | :--- | :---: |
+| *Contoh Skema* | Nama fitur paling sensitif terhadap $Z$ | Bobot gerbang fitur internal | Bobot gerbang efek spasial | Atensi diri sendiri | Atensi ke tetangga | Persentase kontribusi SHAP $X$ | Persentase kontribusi SHAP $Z$ | Fitur paling dominan versi SHAP | Fitur paling sensitif saat diacak | Dampak penurunan skor jika $Z$ diacak |
+
+#### D. Output Simulasi Hentakan Wilayah & Perubahan Variabel Lain
+1. **Tabel Perubahan Prediksi/Peluang (`{tag}_Simulasi_Hentakan.csv`):**
+   - Kolom: `Dataset | Node_ID | Peran (Episentrum / Tetangga_1..8) | Base_Val | Shock_Val | Delta_NAGAE | Delta_ASpasial` (`0.0` untuk semua tetangga pada model a-spasial).
+2. **Tabel Perubahan Variabel Lain di Wilayah Tetangga (`{tag}_Simulasi_Perubahan_Variabel.csv`):**
+   - Kolom: `Dataset | Variabel | Rerata_Base_Tetangga | Rerata_Setelah_Hentakan | Delta_Variabel_Tetangga | Arah_Dampak (Meningkat ↑ / Menurun ↓ / Stabil)`.
+3. **Arsip Akhir per Notebook:**
+   - **NB 1:** `hasil_klasifikasi_revisi03.zip`
+   - **NB 2:** `hasil_regresi_revisi03.zip`
+   - **NB 3:** `hasil_tpt_revisi03.zip`
