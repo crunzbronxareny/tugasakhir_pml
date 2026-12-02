@@ -318,3 +318,63 @@ Tabel berikut menjelaskan arti serta konsep setiap simbol/variabel yang digunaka
 | **`mu_y`, `sig_y`** ($\mu_y, \sigma_y$) | Rata-Rata & Simpangan Baku Target Latih | Statistik target pada data latih untuk menormalisasi target saat pelatihan *neural network* lalu mengembalikannya ke skala asli ($\hat{y} \cdot \sigma_y + \mu_y$). |
 | **`phi`** ($\phi_j$) | Nilai Kontribusi SHAP (*Shapley Value*) | Besar dan arah (`+` menaikkan, `-` menurunkan) kontribusi fitur ke-$j$ terhadap pergeseran prediksi suatu titik dari baseline rata-rata. |
 | **`Delta`** ($\Delta P, \Delta \hat{y}, \Delta \hat{X}$) | Selisih Akibat Hentakan (*Shock Impact*) | Perubahan nilai peluang ($\Delta P$), nilai prediksi ($\Delta \hat{y}$), atau rekonstruksi variabel lain ($\Delta \hat{X}$) setelah titik episentrum diberi hentakan `-2.0` std. |
+
+
+---
+
+## 9. Penjelasan Intuitif & Turunan Matematis: Bagaimana Simulasi Menduga Dampak Suatu Titik terhadap Titik Lainnya
+
+Pertanyaan mendasar dalam simulasi spasial adalah: ***"Jika hanya fitur di satu titik episentrum ($i_0$) yang diubah, mengapa prediksi dan variabel di titik tetangga ($j$) ikut berubah?"***
+
+### 9.1. Perbedaan Mendasar: Model A-Spasial vs. NAGAE
+* **Model A-Spasial (`LightGBM`, `XGBoost`, `OLS`, `MLP`):**  
+  Prediksi di titik $j$ hanya merupakan fungsi dari fitur internal titik $j$ sendiri:
+
+$$\hat{y}_j = f(X_j)$$
+
+  Karena $X_j$ tidak berubah saat titik $i_0$ diguncang, maka perubahan prediksi di titik $j$ pasti nol ($\Delta \hat{y}_j = 0$).
+
+* **Model NAGAE:**  
+  Prediksi di titik $j$ merupakan fungsi dari **fitur lokalnya ($X_j$)** sekaligus **vektor laten tetangganya ($Z_j$)** yang merangkum kondisi seluruh tetangga $\mathcal{N}(j)$ (termasuk episentrum $i_0$):
+
+$$\hat{y}_j = \text{Decoder}\Big(X_j,\; Z_j\big(X_j, \{X_m\}_{m \in \mathcal{N}(j)}\big)\Big)$$
+
+---
+
+### 9.2. Rantai Mekanisme Matematis (Aturan Rantai Perambatan Hentakan)
+
+Ketika fitur utama pada titik episentrum $i_0$ diguncang sebesar $\Delta_{\text{shock}}$ ($X'_{i_0, 0} = X_{i_0, 0} + \Delta_{\text{shock}}$), simulasi menduga dampak ke titik lain $j$ melalui **4 tahapan matematis berantai**:
+
+1. **Bobot Kedekatan Jarak ($\tilde{w}_{ji_0}$):**  
+   Setiap tetangga $j$ memiliki bobot kedekatan geografis terhadap episentrum $i_0$ berbasis kebalikan jarak (*Inverse Distance Weighting*):
+
+$$w_{ji_0} = \frac{1}{d(j, i_0) + 10^{-5}}, \qquad \tilde{w}_{ji_0} = \frac{w_{ji_0}}{\sum_{m \in \mathcal{N}(j)} w_{jm}}$$
+
+   Semakin dekat titik $j$ ke episentrum $i_0$, semakin besar nilai $\tilde{w}_{ji_0}$.
+
+2. **Pembaruan Atensi Dinamis & Embedding Laten ($Z'_j$):**  
+   Pada Stage 1 Encoder (`ScalableNAGAEGATv2` atau `PyGNAGAEGATv2`), perubahan $X'_{i_0}$ mengubah proyeksi kunci $W_t X'_{i_0}$ dan nilai $W_v X'_{i_0}$, sehingga skor atensi dari titik $j$ ke episentrum $i_0$ berubah:
+
+$$e'_{ji_0} = a^\top \text{LeakyReLU}(W_s X_j + W_t X'_{i_0}) + \ln(\max(\tilde{w}_{ji_0}, 10^{-4}))$$
+
+   Setelah normalisasi `Softmax`, vektor laten titik $j$ diperbarui menjadi:
+
+$$Z'_j = \text{ELU}\left(\alpha'_{jj} W_v X_j + \alpha'_{ji_0} W_v X'_{i_0} + \sum_{m \in \mathcal{N}(j) \setminus \{i_0\}} \alpha'_{jm} W_v X_m\right)$$
+
+   *(Catatan: pada `PyGNAGAEGATv2` 2-lapis di Notebook 3, lapisan `gat2` meneruskan perubahan $Z'_j$ ini lagi ke **tetangga ordo-2**, yaitu tetangga dari tetangga episentrum).*
+
+3. **Aturan Rantai Besaran Dampak di Stage 2 ($\Delta \hat{y}_j$ / $\Delta P_j$):**  
+   Secara kalkulus (aturan rantai), besarnya perubahan prediksi di titik $j$ akibat hentakan di titik $i_0$ sebanding dengan perkalian **kepekaan gerbang spasial Stage 2 ($g_Z$)** dan **kekuatan atensi Stage 1 ($\alpha_{ji_0}$)**:
+
+$$\Delta \hat{y}_j \approx \left(\frac{\partial \text{Decoder}(X_j, Z_j)}{\partial Z_j}\right) \cdot \left(\frac{\partial Z_j}{\partial X_{i_0, 0}}\right) \cdot \Delta_{\text{shock}}$$
+
+   Dengan demikian, titik $j$ yang lebih dekat ke episentrum (memiliki $\alpha_{ji_0}$ lebih besar) dan berada pada domain dengan bobot spasial $g_Z$ tinggi akan menerima rambatan perubahan yang lebih besar.
+
+4. **Peluruhan Jarak & Dampak ke Variabel Lain ($\Delta \hat{X}_{j, f}$):**  
+   - Untuk titik sekitar $k$ yang lebih jauh di luar 8 tetangga langsung pada peta *zoom-in*, intensitas dampak meluruh secara eksponensial terhadap jarak $d(k, i_0)$:
+
+$$\lvert \Delta_k \rvert = \overline{\lvert \Delta_{\mathcal{N}} \rvert} \cdot \exp\left(-\frac{d(k, i_0)}{2 \cdot d_{\text{med}}}\right)$$
+
+   - Sementara itu, dampak tidak langsung terhadap **variabel lain ($f$)** di titik $j$ diduga lewat *decoder* rekonstruksi Stage 1 (`rec_mlp` / `rec`):
+
+$$\Delta \hat{X}_{j, f} = \hat{X}_{j, f}(Z'_j) - \hat{X}_{j, f}(Z_j)$$
