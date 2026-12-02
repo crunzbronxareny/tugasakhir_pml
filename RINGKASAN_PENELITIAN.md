@@ -1,7 +1,7 @@
-# Naskah Akademik Penelitian (Evaluasi Keselarasan, Bab I, Bab II, dan Bab III)
+# RINGKASAN PENELITIAN: MODIFIKASI NAGAE (Evaluasi Keselarasan, Bab I, Bab II, dan Bab III)
 
-**Judul Penelitian (Usulan):**  
-*Pengembangan Arsitektur Neighborhood-Aware Graph Autoencoder (NAGAE) Berbasis Deep Learning Terjelaskan untuk Prediksi, Klasifikasi, dan Simulasi Dampak Spasial Data Tabular*
+**Judul Penelitian:**  
+*Modifikasi Neighborhood-Aware Graph Autoencoder (NAGAE) untuk Pemodelan Prediksi, Klasifikasi, dan Simulasi Dampak Spasial Data Tabular*
 
 ---
 
