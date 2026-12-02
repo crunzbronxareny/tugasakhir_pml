@@ -378,3 +378,27 @@ $$\lvert \Delta_k \rvert = \overline{\lvert \Delta_{\mathcal{N}} \rvert} \cdot \
    - Sementara itu, dampak tidak langsung terhadap **variabel lain ($f$)** di titik $j$ diduga lewat *decoder* rekonstruksi Stage 1 (`rec_mlp` / `rec`):
 
 $$\Delta \hat{X}_{j, f} = \hat{X}_{j, f}(Z'_j) - \hat{X}_{j, f}(Z_j)$$
+
+
+---
+
+## 10. Perbedaan Jenis Data Spasial: Titik (*Point*), Zona (*Zone*), dan Poligon Wilayah (*Polygon*)
+
+Dalam pemodelan spasial pada `revisi 03`, dataset dikelompokkan berdasarkan **struktur representasi geografisnya**, karena bentuk spasial menentukan cara graf dibangun, jenis *encoder* Stage 1 yang dipakai, serta pola rambatan simulasinya.
+
+### 10.1. Tabel Perbandingan Tiga Jenis Data Spasial
+
+| Aspek | Spasial Titik (*Point-Based*) | Spasial Zona (*Zone-Based*) | Poligon Wilayah (*Polygon / Region Graph*) |
+| :--- | :--- | :--- | :--- |
+| **Representasi Lokasi** | Koordinat kontinu `(Latitude, Longitude)` per observasi | ID wilayah agregat diskret (misal `PULocationID = 1..263`), dipetakan ke koordinat Borough/Zone (`taxi_zone_lookup.csv`) | Poligon administratif dengan batas geografis (`GeoJSON`: `idkab` / `FIPS`) + matriks relasi |
+| **Contoh Dataset di `revisi 03`** | `California`, `Miami`, `King County`, `USGS Earthquakes`, `US Accidents 1M`, `HF Taxi 1.45M`, `French DVF 1M` | `NYC Yellow Taxi 1M`, `OpenML NYC Green 581K` | `TPT Indonesia 2024–2025 (514 Kab/Kota)`, `US Counties Unemployment (3,085 Wilayah)` |
+| **Konstruksi Graf Tetangga** | `KDTree(coords)` mencari **$k = 8$ titik terdekat** dengan bobot jarak invers $\tilde{w}_{ij} \propto 1 / d_{ij}$ | Agregasi *spatial lag* berdasarkan kesamaan/kedekatan ID zona ($Wy_{\text{zone}}$) pada data latih | **Graf Hibrida** (*Queen Contiguity* darat + penyeberangan selat ASDP + maritim PELNI, `1,080` sisi) atau *k-NN* centroid poligon |
+| **Encoder Stage 1** | `ScalableNAGAEGATv2` (*mini-batch* GATv2 berbobot jarak) | `SubTabAutoencoder` (kompresi fitur zona + $Wy_{\text{zone}}$ ke $Z \in \mathbb{R}^{N \times 16}$) | `PyGNAGAEGATv2` (*full-graph* 2-lapis `GATv2Conv`) atau `ScalableNAGAEGATv2` |
+| **Pola Simulasi Hentakan** | Merambat dari 1 titik episentrum $(lat, lon)$ ke 8 titik terdekat dan meluruh eksponensial terhadap jarak fisik | Merambat antar-titik/perjalanan dalam klaster zona dan Borough NYC terdekat | Merambat lintas batas administrasi darat maupun jalur penyeberangan laut hingga tetangga ordo-1 & ordo-2 |
+
+---
+
+### 10.2. Ringkasan Implikasi Pemodelan
+1. **Data Spasial Titik (*Point-Based*):** Cocok untuk fenomena mikro (*granular*), seperti harga properti per rumah atau tingkat kecelakaan per titik koordinat jalan, di mana jarak fisik antar-titik sangat menentukan kemiripan nilai (*Tobler's Law*).
+2. **Data Spasial Zona (*Zone-Based*):** Muncul ketika koordinat mentah dianonimkan menjadi kode zona (seperti *NYC Taxi Zones*). Karena banyak baris berbagi `PULocationID` yang sama, sinyal spasial ditangkap melalui agregat zona ($Wy_{\text{zone}}$) dan dipetakan ke koordinat Borough/Zone agar tetap dapat divisualisasikan pada peta *Longitude–Latitude*.
+3. **Data Poligon Wilayah (*Polygon Graph*):** Digunakan untuk analisis kebijakan makro/regional (seperti **TPT 514 Kab/Kota Indonesia**). Hubungan antar-wilayah tidak hanya ditentukan oleh jarak garis lurus, tetapi juga oleh **konektivitas darat dan transportasi laut**, sehingga simulasi hentakan (misalnya guncangan industri di Karawang–Bekasi) dapat memetakan dampak lintas wilayah secara realistis.
